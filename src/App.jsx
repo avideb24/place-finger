@@ -1,58 +1,24 @@
-import React, { useState, useRef } from "react";
-import { IoFingerPrintSharp } from "react-icons/io5";
-import Result from "./components/result";
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import Fingerprint from "./pages/Fingerprint";
+import Footer from "./components/Footer";
 
 const App = () => {
-  const [isComplete, setIsComplete] = useState(false);
-  const [isPressed, setIsPressed] = useState(false);
-  const timerRef = useRef(null);
-
-  const handlePressStart = () => {
-    setIsPressed(true);
-    timerRef.current = setTimeout(() => {
-      setIsComplete(true);
-    }, 1000); // Hold duration in ms
-  };
-
-  const handlePressEnd = () => {
-    setIsPressed(false);
-    clearTimeout(timerRef.current);
-  };
-
   return (
-    <div className="w-screen h-screen flex justify-center items-center bg-white">
-      <div>
-        {!isComplete && (
-          <div className="flex flex-col items-center gap-10">
-            <h2 className="text-pink-600 text-xl font-bold">Touch & Hold</h2>
-            <IoFingerPrintSharp
-              className={`text-8xl cursor-pointer transition-all duration-300 
-                  ${isPressed
-                  ? "text-pink-500 drop-shadow-lg scale-110"
-                  : "text-gray-800 hover:text-pink-600"
-                }
-                `}
-              onMouseDown={handlePressStart}
-              onMouseUp={handlePressEnd}
-              onMouseLeave={handlePressEnd}
-              onTouchStart={handlePressStart}
-              onTouchEnd={handlePressEnd}
-            />
+    <Routes>
+      {/* Home is intentionally blank for now */}
+      <Route path="/" element={null} />
+      <Route
+        path="/fingerprint"
+        element={
+          <div className="min-h-screen w-full bg-gradient-to-b from-white to-pink-50 overflow-hidden">
+            <Fingerprint />
+            <Footer />
           </div>
-        )}
-        {isComplete && <Result />}
-      </div>
-      <div className="fixed left-1/2 -translate-x-[50%] bottom-3 text-xs">
-        Designed By
-        <a
-          href="https://avi-debnath.surge.sh/"
-          className="font-semibold hover:text-blue-600 ml-1"
-          target="_blank"
-        >
-          Avi Debnath
-        </a>
-      </div>
-    </div>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 };
 
