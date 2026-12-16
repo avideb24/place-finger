@@ -5,6 +5,8 @@ import Lottie from 'lottie-react';
 import marriedImg from '../assets/married.jpg';
 import animation from '../assets/animation.json';
 import music from '../assets/music.mp3';
+import FloatingHearts from './FloatingHearts';
+import FinalActions from './FinalActions';
 
 const DIVORCE_REPLIES = [
   'Divorce not available in your region 🚫',
@@ -14,42 +16,11 @@ const DIVORCE_REPLIES = [
   'Error 404: Divorce not found',
 ];
 
-const FloatingHearts = () => {
-  const hearts = useMemo(
-    () =>
-      Array.from({ length: 14 }, (_, i) => ({
-        id: i,
-        left: Math.random() * 100,
-        delay: Math.random() * 6,
-        duration: 5 + Math.random() * 5,
-        size: 14 + Math.random() * 22,
-      })),
-    []
-  );
-  return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-      {hearts.map((h) => (
-        <FaHeart
-          key={h.id}
-          className="floating-heart text-pink-400/60"
-          style={{
-            left: `${h.left}%`,
-            fontSize: h.size,
-            animationDelay: `${h.delay}s`,
-            animationDuration: `${h.duration}s`,
-          }}
-        />
-      ))}
-    </div>
-  );
-};
-
-const Result = ({ nameA, nameB, onRestart }) => {
+const Result = ({ onRestart }) => {
   const audioRef = useRef(null);
   const [muted, setMuted] = useState(false);
   const [divorceOffset, setDivorceOffset] = useState({ x: 0, y: 0 });
   const [divorceTries, setDivorceTries] = useState(0);
-  const [shareMsg, setShareMsg] = useState('');
 
   const certificateNo = useMemo(() => Math.floor(100000 + Math.random() * 900000), []);
   const today = useMemo(
@@ -71,31 +42,32 @@ const Result = ({ nameA, nameB, onRestart }) => {
     setMuted(!muted);
   };
 
+  // ignore the ghost click that lands on a neighbour button after Divorce runs away (phones)
+  const lastRunRef = useRef(0);
+  const justRan = () => performance.now() - lastRunRef.current < 500;
+
+  const divorceRef = useRef(null);
+
+  // jump somewhere random but always stay inside the screen
   const runAway = () => {
-    const range = Math.min(window.innerWidth, 500) / 2 - 60;
+    lastRunRef.current = performance.now();
+    const el = divorceRef.current;
+    if (!el) return;
+    // where the button sits without any offset (transform doesn't change offsetLeft/Top)
+    const parent = el.offsetParent.getBoundingClientRect();
+    const baseX = parent.left + el.offsetLeft;
+    const baseY = parent.top + el.offsetTop;
+    const margin = 12;
+    const minX = margin - baseX;
+    const maxX = window.innerWidth - margin - el.offsetWidth - baseX;
+    const minY = Math.max(70 - baseY, -220); // keep below the top buttons
+    const maxY = Math.min(window.innerHeight - 50 - el.offsetHeight - baseY, 90); // above the footer
     setDivorceOffset({
-      x: (Math.random() * 2 - 1) * range,
-      y: (Math.random() * 2 - 1) * 120,
+      x: minX + Math.random() * Math.max(0, maxX - minX),
+      y: minY + Math.random() * Math.max(0, maxY - minY),
     });
     setDivorceTries((t) => t + 1);
   };
-
-  const share = async () => {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'We are married 💍', url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        setShareMsg('Link copied ✅');
-        setTimeout(() => setShareMsg(''), 1500);
-      }
-    } catch {
-      /* user cancelled share */
-    }
-  };
-
-  const couple = nameA && nameB ? `${nameA} ❤️ ${nameB}` : nameA || nameB || '';
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6 pb-14 relative">
@@ -117,7 +89,6 @@ const Result = ({ nameA, nameB, onRestart }) => {
         </div>
 
         <FaHeart className="text-pink-600 text-6xl animate-pulse z-10" />
-        {couple && <p className="text-xl font-semibold text-pink-600 z-10 text-center">{couple}</p>}
         <h2 className="text-2xl font-bold text-gray-800 text-center z-10 animate-pop">
           We Are Married Now 😁
         </h2>
@@ -129,31 +100,20 @@ const Result = ({ nameA, nameB, onRestart }) => {
           <p className="text-xs mt-1">Fingerprint diyecho, ekhon r ferot neya jabe na 🔏</p>
         </div>
 
-        <div className="z-10 flex gap-3 mt-2 items-center">
-          <button
-            onClick={share}
-            className="px-4 py-2 rounded-xl bg-pink-600 text-white font-semibold hover:bg-pink-700 active:scale-95 transition"
-          >
-            {shareMsg || 'Share 💌'}
-          </button>
-          <button
-            onClick={onRestart}
-            className="px-4 py-2 rounded-xl border-2 border-pink-600 text-pink-600 font-semibold hover:bg-pink-50 active:scale-95 transition"
-          >
-            Abar 🔁
-          </button>
-          <button
-            onPointerEnter={runAway}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              runAway();
-            }}
-            className="px-4 py-2 rounded-xl bg-gray-200 text-gray-600 font-semibold transition-transform duration-200"
-            style={{ transform: `translate(${divorceOffset.x}px, ${divorceOffset.y}px)` }}
-          >
-            Divorce 💔
-          </button>
-        </div>
+        <FinalActions onRestart={onRestart} guard={() => !justRan()} />
+
+        <button
+          ref={divorceRef}
+          onPointerEnter={runAway}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            runAway();
+          }}
+          className="relative z-20 px-4 py-2 rounded-xl bg-gray-200 text-gray-600 font-semibold whitespace-nowrap transition-transform duration-200"
+          style={{ transform: `translate(${divorceOffset.x}px, ${divorceOffset.y}px)` }}
+        >
+          Divorce 💔
+        </button>
         {/* {divorceTries > 0 && (
           <p className={`z-10 text-sm text-red-500 font-medium h-5`}>
             {DIVORCE_REPLIES[(divorceTries - 1) % DIVORCE_REPLIES.length]}

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { IoFingerPrintSharp } from "react-icons/io5";
 import Analyzing from "../components/Analyzing";
 import Result from "../components/Result";
@@ -26,9 +25,6 @@ const TAUNTS = [
 const vibrate = (pattern) => navigator.vibrate?.(pattern);
 
 const Fingerprint = () => {
-  const [params] = useSearchParams();
-  const nameA = params.get("a") || "";
-  const nameB = params.get("b") || "";
 
   const [stage, setStage] = useState("idle"); // idle | analyzing | done
   const [progress, setProgress] = useState(0);
@@ -107,7 +103,7 @@ const Fingerprint = () => {
     return <Analyzing onDone={() => setStage("done")} />;
   }
   if (stage === "done") {
-    return <Result nameA={nameA} nameB={nameB} onRestart={restart} />;
+    return <Result onRestart={restart} />;
   }
 
   const step = SCAN_STEPS[Math.min(SCAN_STEPS.length - 1, Math.floor(progress * SCAN_STEPS.length))];
@@ -118,13 +114,8 @@ const Fingerprint = () => {
     <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 pb-12 select-none">
       <div className="text-center pb-3">
         <h2 className="text-pink-600 text-2xl font-bold">
-          {nameB ? `${nameB}, Touch & Hold` : "Touch & Hold"}
+          Touch & Hold
         </h2>
-        {nameA && (
-          <p className="text-gray-500 text-sm mt-1">
-            {nameA} wants to verify something 👀
-          </p>
-        )}
       </div>
 
       <div className="h-14 text-center">
